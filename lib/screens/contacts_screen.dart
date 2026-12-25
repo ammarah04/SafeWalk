@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme.dart';
 import '../widgets/sos_mini_button.dart';
@@ -80,6 +81,11 @@ class ContactsScreen extends StatelessWidget {
                 TextField(
                   controller: phoneController,
                   keyboardType: TextInputType.phone,
+                  // Only digits (and a + for country code) can be typed
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
+                    LengthLimitingTextInputFormatter(16),
+                  ],
                   decoration: const InputDecoration(labelText: 'Phone number'),
                 ),
                 const SizedBox(height: 16),
@@ -117,6 +123,16 @@ class ContactsScreen extends StatelessWidget {
                 final name = nameController.text.trim();
                 final phone = phoneController.text.trim();
                 if (name.isEmpty || phone.isEmpty) return;
+
+                // Must be 7-15 digits, with an optional leading +
+                if (!RegExp(r'^\+?[0-9]{7,15}$').hasMatch(phone)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Enter a valid phone number (digits only)'),
+                    ),
+                  );
+                  return;
+                }
 
                 contactsRef.add({
                   'name': name,
